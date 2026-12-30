@@ -174,7 +174,7 @@ ifeq ($(LTO),1)
 CFLAGS += -flto=auto
 # LTO requires passing compiler flags to the linker as it will run the assembler.
 # To avoid risk of missing something relevant, pass all flags except for preprocessor args
-LDFLAGS += $(filter-out -I%,$(filter-out -D%,$(CFLAGS)))
+LDFLAGS += $(filter-out -fplugin% -I% -D, $(CFLAGS))
 
 $(BUILD)/stm32_it.o $(BUILD)/pendsv.o: CFLAGS += -fno-lto
 endif
@@ -311,6 +311,7 @@ SRC_C += \
 	sdio.c \
 	subghz.c \
 	xspi.c \
+	xspi_psram.c \
 	$(wildcard $(BOARD_DIR)/*.c)
 
 SRC_O += \
@@ -429,7 +430,7 @@ endif
 
 ifeq ($(MCU_SERIES),$(filter $(MCU_SERIES),f0 f4 f7))
 HAL_SRC_C += $(addprefix $(STM32LIB_HAL_BASE)/Src/stm32$(MCU_SERIES)xx_, hal_can.c)
-else ifeq ($(MCU_SERIES),$(filter $(MCU_SERIES),g0 g4 h7 n6))
+else ifeq ($(MCU_SERIES),$(filter $(MCU_SERIES),g0 g4 h5 h7 n6))
 HAL_SRC_C += $(addprefix $(STM32LIB_HAL_BASE)/Src/stm32$(MCU_SERIES)xx_, hal_fdcan.c)
 else ifeq ($(MCU_SERIES),$(filter $(MCU_SERIES),l4))
 HAL_SRC_C += $(addprefix $(STM32LIB_HAL_BASE)/Src/Legacy/stm32$(MCU_SERIES)xx_, hal_can.c)

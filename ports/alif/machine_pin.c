@@ -35,6 +35,13 @@
 #define MACHINE_PIN_NUM_VECTORS (16 * MACHINE_PIN_NUM_PORT_IO)
 #endif
 
+#if SOC_FEAT_GPIO_HAS_CLOCK_ENABLE
+// CLKCTL_PER_SLV GPIO_CTRLn debounce clock fields.
+#define GPIO_CTRL_DB_CKEN (1U << 12)
+#define GPIO_CTRL_DB_CKDIV_Msk (0x3ff)
+#define GPIO_CTRL_DB_CKDIV_2 (0x1)
+#endif
+
 typedef struct _machine_pin_irq_obj_t {
     mp_irq_obj_t base;
     uint32_t flags;
@@ -49,10 +56,11 @@ typedef struct _machine_pin_irq_obj_t {
 #define MACHINE_PIN_IRQ_OBJECT(port, pin) \
     (MP_STATE_PORT(machine_pin_irq_obj[MACHINE_PIN_IRQ_INDEX((port), (pin))]))
 
-// Defines a single GPIO IRQ handler
+// Defines a single GPIO IRQ handler.  The handler name prefix (eg GPIO0_) is
+// different to the DFP's GPIO port names (eg GPIO0), which are also macros.
 #define DEFINE_GPIO_IRQ_HANDLER(pname, port, pin) \
-    void pname##_IRQ##pin##Handler(void) { \
-        gpio_interrupt_eoi((GPIO_Type *)pname##_BASE, pin); \
+    void pname##IRQ##pin##Handler(void) { \
+        gpio_interrupt_eoi((GPIO_Type *)pname##BASE, pin); \
         machine_pin_irq_obj_t *irq = MACHINE_PIN_IRQ_OBJECT(port, pin); \
         if (irq != NULL) { \
             irq->flags = irq->trigger; \
@@ -61,42 +69,42 @@ typedef struct _machine_pin_irq_obj_t {
     }
 
 // Defines all 8 pin IRQ handlers for a port
-#define DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(gpio, port) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 0) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 1) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 2) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 3) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 4) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 5) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 6) \
-    DEFINE_GPIO_IRQ_HANDLER(gpio, port, 7)
+#define DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(pname, port) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 0) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 1) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 2) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 3) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 4) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 5) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 6) \
+    DEFINE_GPIO_IRQ_HANDLER(pname, port, 7)
 
 // Generate handlers for GPIO ports 0 to 14 + LPGPIO
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO0, 0)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO1, 1)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO2, 2)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO3, 3)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO4, 4)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO5, 5)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO6, 6)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO7, 7)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO8, 8)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO0_, 0)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO1_, 1)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO2_, 2)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO3_, 3)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO4_, 4)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO5_, 5)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO6_, 6)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO7_, 7)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO8_, 8)
 
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 0)
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 1)
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 2)
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 3)
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 4)
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 5)
-// DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 6)  // Reserved for WiFi
-DEFINE_GPIO_IRQ_HANDLER(GPIO9, 9, 7)
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 0)
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 1)
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 2)
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 3)
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 4)
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 5)
+// DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 6)  // Reserved for WiFi
+DEFINE_GPIO_IRQ_HANDLER(GPIO9_, 9, 7)
 
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO10, 10)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO11, 11)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO12, 12)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO13, 13)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO14, 14)
-DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(LPGPIO, 15)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO10_, 10)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO11_, 11)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO12_, 12)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO13_, 13)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(GPIO14_, 14)
+DEFINE_GPIO_IRQ_HANDLERS_FOR_PORT(LPGPIO_, 15)
 
 extern const mp_obj_dict_t machine_pin_cpu_pins_locals_dict;
 extern const mp_obj_dict_t machine_pin_board_pins_locals_dict;
@@ -295,6 +303,25 @@ static mp_obj_t machine_pin_toggle(mp_obj_t self_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(machine_pin_toggle_obj, machine_pin_toggle);
 
+#if SOC_FEAT_GPIO_HAS_CLOCK_ENABLE
+// On parts with GPIO clock gating (eg E4), GPIO interrupts need the debounce logic
+// enabled, otherwise edges can be missed.  Its clock is derived from PCLK, so run it
+// at PCLK / 2 to filter as few pulses as possible.
+static void machine_pin_irq_set_debounce(machine_pin_obj_t *self, bool enable) {
+    if (self->port >= MP_ARRAY_SIZE(CLKCTL_PER_SLV->GPIO_CTRL)) {
+        // LPGPIO has its own debounce clock.
+        return;
+    }
+    if (enable) {
+        volatile uint32_t *gpio_ctrl = &CLKCTL_PER_SLV->GPIO_CTRL[self->port];
+        *gpio_ctrl = (*gpio_ctrl & ~GPIO_CTRL_DB_CKDIV_Msk) | GPIO_CTRL_DB_CKDIV_2 | GPIO_CTRL_DB_CKEN;
+        gpio_enable_debounce(self->gpio, self->pin);
+    } else {
+        gpio_disable_debounce(self->gpio, self->pin);
+    }
+}
+#endif
+
 static mp_uint_t machine_pin_irq_trigger(mp_obj_t self_in, mp_uint_t trigger) {
     machine_pin_obj_t *self = MP_OBJ_TO_PTR(self_in);
     machine_pin_irq_obj_t *irq = MACHINE_PIN_IRQ_OBJECT(self->port, self->pin);
@@ -308,6 +335,10 @@ static mp_uint_t machine_pin_irq_trigger(mp_obj_t self_in, mp_uint_t trigger) {
 
     NVIC_ClearPendingIRQ(irq->irq_num);
     NVIC_DisableIRQ(irq->irq_num);
+
+    #if SOC_FEAT_GPIO_HAS_CLOCK_ENABLE
+    machine_pin_irq_set_debounce(self, trigger != 0);
+    #endif
 
     // Return if the trigger is disabled.
     if (trigger == 0) {
@@ -437,7 +468,9 @@ static mp_obj_t machine_pin_irq(size_t n_args, const mp_obj_t *pos_args, mp_map_
         }
         irq->base.handler = args[ARG_handler].u_obj;
         irq->base.ishard = args[ARG_hard].u_bool;
-        machine_pin_irq_trigger(self, args[ARG_trigger].u_int);
+        // A handler of None disables the interrupt.
+        mp_uint_t trigger = irq->base.handler == mp_const_none ? 0 : args[ARG_trigger].u_int;
+        machine_pin_irq_trigger(self, trigger);
     }
 
     return MP_OBJ_FROM_PTR(irq);
